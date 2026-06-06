@@ -187,8 +187,14 @@ def segment_image(image_path, output_dir):
 
     print(f"正在处理: {filename} ...")
     
-    # 读取图像
-    image = cv2.imread(image_path)
+    # 读取图像 (支持中文路径)
+    # cv2.imread 不支持中文路径，改用 numpy 读取
+    try:
+        image = cv2.imdecode(np.fromfile(image_path, dtype=np.uint8), cv2.IMREAD_COLOR)
+    except Exception as e:
+        print(f"读取失败: {e}")
+        image = None
+
     if image is None:
         print(f"错误: 无法读取图像 {image_path}")
         return
@@ -284,7 +290,10 @@ def segment_image(image_path, output_dir):
                 empty_dir = os.path.join(output_dir, "empty_dishes")
                 if not os.path.exists(empty_dir):
                     os.makedirs(empty_dir)
-                cv2.imwrite(os.path.join(empty_dir, output_filename), roi)
+                
+                # 支持中文路径保存
+                save_path = os.path.join(empty_dir, output_filename)
+                cv2.imencode(ext, roi)[1].tofile(save_path)
                 
                 # 调试图标记
                 cv2.rectangle(debug_image, (x, y), (x + w, y + h), (128, 128, 128), 3)
@@ -295,8 +304,10 @@ def segment_image(image_path, output_dir):
                 print(f"    [剔除] 行{row_str}列{col_str}: 空/仅字 ({score_str})")
                 empty_count += 1
             else:
-                # 正常保存
-                cv2.imwrite(os.path.join(output_dir, output_filename), roi)
+                # 正常保存 (支持中文路径)
+                # cv2.imwrite 不支持中文路径，改用 cv2.imencode + tofile
+                save_path = os.path.join(output_dir, output_filename)
+                cv2.imencode(ext, roi)[1].tofile(save_path)
                 
                 # 调试图标记
                 cv2.rectangle(debug_image, (x, y), (x + w, y + h), (0, 255, 0), 3)
@@ -307,7 +318,8 @@ def segment_image(image_path, output_dir):
 
     # 保存调试图
     debug_path = os.path.join(output_dir, f"debug_{filename}")
-    cv2.imwrite(debug_path, debug_image)
+    # 支持中文路径保存
+    cv2.imencode(ext, debug_image)[1].tofile(debug_path)
     print(f"  处理完成。保留: {valid_count} 张，剔除: {empty_count} 张。调试图: {debug_path}")
 
 if __name__ == "__main__":

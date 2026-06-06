@@ -45,3 +45,4 @@ OpenCV 提取的轮廓默认是无序的。为了将分割后的图片与物理�
 ## 3. 技术栈 (Tech Stack)
 *   **编程语言**: Python
 *   **核心库**: OpenCV (cv2), NumPy
+.venv\Scripts\activate.bat
